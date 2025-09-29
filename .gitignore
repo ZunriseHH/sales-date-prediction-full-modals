@@ -1,0 +1,14 @@
+@"
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# .NET
+bin/
+obj/
+
+# Angular/Node
+node_modules/
+web/**/dist/
+"@ | Out-File -Encoding utf8 .gitignore -Append

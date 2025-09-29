@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>D3 Mini App — Fancy Edition</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg: #0f172a;          /* slate-900 */
+      --bg-card: #111827;     /* gray-900 */
+      --fg: #e5e7eb;          /* gray-200 */
+      --muted: #9ca3af;       /* gray-400 */
+      --primary: #6366f1;     /* indigo-500 */
+      --accent: #22d3ee;      /* cyan-400 */
+      --danger: #ef4444;      /* red-500 */
+      --ok: #10b981;          /* emerald-500 */
+      --shadow: 0 18px 36px rgba(0,0,0,.35);
+      --grid: rgba(148,163,184,.25);
+    }
+    .light {
+      --bg: #f8fafc;          /* slate-50 */
+      --bg-card: #ffffff;     /* white */
+      --fg: #0f172a;          /* slate-900 */
+      --muted: #475569;       /* slate-600 */
+      --primary: #4f46e5;     /* indigo-600 */
+      --accent: #0891b2;      /* cyan-700 */
+      --danger: #dc2626;      /* red-600 */
+      --ok: #059669;          /* emerald-600 */
+      --shadow: 0 14px 28px rgba(2,6,23,.12);
+      --grid: rgba(100,116,139,.22);
+    }
+
+    html,body{height:100%}
+    body{
+      margin:0; padding:24px;
+      font: 16px/1.45 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1000px 600px at 10% -10%, rgba(99,102,241,.25), transparent 60%),
+                  radial-gradient(1200px 800px at 110% 10%, rgba(34,211,238,.15), transparent 55%),
+                  var(--bg);
+      color: var(--fg);
+      transition: background .3s ease, color .3s ease;
+    }
+
+    .container{
+      max-width: 1100px; margin: 0 auto;
+      display: grid; gap: 16px;
+    }
+
+    .header{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+    }
+    .brand .dot{
+      width:14px; height:14px; border-radius:50%;
+      background: linear-gradient(135deg, var(--accent), var(--primary));
+      box-shadow: 0 0 0 4px rgba(34,211,238,.15);
+    }
+    h1{ font-size:18px; margin:0; letter-spacing:.3px; }
+
+    .toggle{
+      display:flex; gap:8px; align-items:center;
+    }
+    .switch{
+      appearance: none; width: 54px; height: 30px; border-radius: 999px;
+      background: #1f2937; position: relative; outline: none; cursor: pointer;
+      transition: background .2s ease; border:1px solid rgba(255,255,255,.08);
+    }
+    .light .switch{ background:#e5e7eb; border-color: rgba(2,6,23,.08); }
+    .switch::after{
+      content:""; position:absolute; top:3px; left:3px; width:24px; height:24px;
+      background:#fff; border-radius:50%; transition:left .2s ease, transform .2s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    }
+    .switch:checked::after{ left:27px; transform: translateX(0); }
+
+    .card{
+      background: var(--bg-card); border: 1px solid rgba(255,255,255,.07);
+      border-radius: 16px; padding: 16px; box-shadow: var(--shadow);
+    }
+
+    .controls{
+      display:flex; flex-wrap: wrap; gap:12px; align-items: center;
+    }
+    .controls .row{
+      display:flex; gap:8px; align-items:center; flex:1 1 520px;
+    }
+
+    input[type="text"]{
+      flex:1; min-width:240px;
+      padding:12px 12px; border-radius:10px;
+      border:1px solid rgba(255,255,255,.08);
+      background: transparent; color: var(--fg);
+    }
+    .light input[type="text"]{ border-color: rgba(2,6,23,.08); }
+
+    button{
+      padding:10px 14px; border-radius:10px; border:none; cursor:pointer;
+      color:#fff; background: linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow: 0 6px 18px rgba(99,102,241,.25);
+      transition: transform .06s ease, box-shadow .2s ease, opacity .2s ease;
+    }
+    button:hover{ transform: translateY(-1px); box-shadow: 0 10px 28px rgba(99,102,241,.28); }
+    button:active{ transform: translateY(0); box-shadow: 0 6px 18px rgba(99,102,241,.25); }
+    button.secondary{
+      background: transparent; color: var(--fg);
+      border:1px solid rgba(255,255,255,.12);
+    }
+    .light button.secondary{ border-color: rgba(2,6,23,.12); }
+
+    .error{
+      color: var(--danger); font-size: 14px; margin-top: 4px;
+    }
+
+    .stats{
+      display:flex; gap:12px; flex-wrap:wrap; margin-top:10px;
+    }
+    .chip{
+      font-size: 14px; padding:8px 10px; border-radius:999px;
+      border:1px dashed rgba(255,255,255,.18); color: var(--muted);
+      background: rgba(255,255,255,.03);
+    }
+    .light .chip{ border-color: rgba(2,6,23,.12); background: rgba(2,6,23,.03); }
+
+    #chart{ width:100%; overflow:auto; }
+    svg{ width:100%; height:auto; }
+
+    .tooltip{
+      position: fixed; pointer-events:none; transform: translate(-50%,-120%);
+      background: rgba(17,24,39,.95); color:#f8fafc; font-size:12px;
+      padding:6px 8px; border-radius:8px; border:1px solid rgba(255,255,255,.08);
+      box-shadow: 0 8px 22px rgba(0,0,0,.25); opacity:0; transition: opacity .12s ease;
+      z-index: 10;
+    }
+    .light .tooltip{ background:#111827; color:#e5e7eb; }
+    .legend{ margin-top: 8px; display:flex; gap:8px; flex-wrap:wrap; }
+    .legend .sw{ width:12px; height:12px; border-radius:3px; display:inline-block; margin-right:6px; }
+
+    .footer{
+      text-align:center; color: var(--muted); font-size: 13px; margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="root">
+    <div class="header">
+      <div class="brand">
+        <span class="dot"></span>
+        <h1>D3 Mini App</h1>
+      </div>
+      <div class="toggle">
+        <span style="color:var(--muted)">Tema</span>
+        <input id="theme" type="checkbox" class="switch" aria-label="Cambiar tema" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <div class="row" style="flex:2 1 600px">
+          <input id="src" type="text" placeholder="Ej: 5, 10, 3, 8, 12" />
+          <button id="btn">Actualizar</button>
+        </div>
+        <div class="row" style="flex:1 1 350px; justify-content: flex-end">
+          <button class="secondary" id="btnExample" title="Cargar ejemplo">Ejemplo</button>
+          <button class="secondary" id="btnRandom" title="Datos aleatorios">Aleatorio</button>
+          <button class="secondary" id="btnSort"   title="Ordenar / restablecer">Ordenar</button>
+          <button class="secondary" id="btnReset"  title="Reset zoom">Reset zoom</button>
+        </div>
+      </div>
+      <div id="err" class="error" role="alert" aria-live="polite"></div>
+
+      <div id="chart" style="margin-top:10px"></div>
+
+      <div class="stats" id="stats"></div>
+      <div class="legend" id="legend"></div>
+      <div class="footer">Arrastra para hacer zoom/pan • Doble clic o “Reset zoom” para volver</div>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tip"></div>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script>
+    // --- Tema claro/oscuro
+    const root = document.getElementById('root');
+    const theme = document.getElementById('theme');
+    const saved = localStorage.getItem('theme') || 'dark';
+    if (saved === 'light') { root.classList.add('light'); theme.checked = true; }
+
+    theme.addEventListener('change', () => {
+      root.classList.toggle('light', theme.checked);
+      localStorage.setItem('theme', theme.checked ? 'light' : 'dark');
+    });
+
+    // --- Setup D3
+    const W = 940, H = 420, M = {t:30, r:20, b:40, l:42};
+    const chartDiv = d3.select('#chart');
+    const svg = chartDiv.append('svg')
+      .attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('preserveAspectRatio', 'xMidYMid meet');
+
+    const grid = svg.append('g').attr('transform', `translate(${M.l},${M.t})`);
+    const plot = svg.append('g').attr('transform', `translate(${M.l},${M.t})`);
+    const xAxisG = svg.append('g').attr('transform', `translate(${M.l},${H - M.b})`);
+    const yAxisG = svg.append('g').attr('transform', `translate(${M.l},${M.t})`);
+
+    const innerW = W - M.l - M.r;
+    const innerH = H - M.t - M.b;
+
+    const palette = ['#6366f1','#22d3ee','#10b981','#f59e0b','#ef4444','#a855f7','#14b8a6','#84cc16'];
+    const tip = document.getElementById('tip');
+    const err = document.getElementById('err');
+    const statsEl = document.getElementById('stats');
+    const legendEl = document.getElementById('legend');
+
+    let lastSorted = false;
+    let originalOrder = [];
+
+    // Zoom/Pan
+    const zoom = d3.zoom().scaleExtent([1, 5]).on('zoom', (e) => {
+      plot.attr('transform', `translate(${e.transform.x + M.l},${e.transform.y + M.t}) scale(${e.transform.k})`);
+      grid.attr('transform',  `translate(${e.transform.x + M.l},${e.transform.y + M.t}) scale(${e.transform.k})`);
+      xAxisG.attr('transform', `translate(${e.transform.x + M.l},${H - M.b})`);
+      yAxisG.attr('transform', `translate(${e.transform.x + M.l},${e.transform.y + M.t})`);
+    });
+    svg.call(zoom);
+    svg.on('dblclick.zoom', null); // usamos botón Reset en su lugar
+
+    function nonAdjacentPalette(n){
+      // genera colores evitando repetición adyacente
+      const colors = [];
+      for (let i=0;i<n;i++){
+        let c = palette[i % palette.length];
+        if (i>0 && c===colors[i-1]) c = palette[(i+1)%palette.length];
+        colors.push(c);
+      }
+      return colors;
+    }
+
+    function updateLegend(colors){
+      legendEl.innerHTML = '';
+      colors.slice(0, Math.min(colors.length, 8)).forEach((c,i)=>{
+        const span = document.createElement('span');
+        span.innerHTML = `<span class="sw" style="background:${c}"></span> Serie ${i+1}`;
+        legendEl.appendChild(span);
+      });
+    }
+
+    function render(vals){
+      err.textContent = '';
+      if (!vals.length){
+        plot.selectAll('*').remove(); grid.selectAll('*').remove();
+        xAxisG.selectAll('*').remove(); yAxisG.selectAll('*').remove();
+        statsEl.innerHTML = '';
+        legendEl.innerHTML = '';
+        return;
+      }
+      if (vals.some(v => !Number.isInteger(v) || v < 0)){
+        err.textContent = 'Solo enteros ≥ 0. Corrige la entrada.';
+        return;
+      }
+
+      const x = d3.scaleBand().domain(d3.range(vals.length)).range([0, innerW]).padding(0.18);
+      const y = d3.scaleLinear().domain([0, d3.max(vals)]).nice().range([innerH, 0]);
+
+      // Grid
+      grid.selectAll('*').remove();
+      grid.append('g')
+        .attr('class','grid-y')
+        .attr('opacity', .9)
+        .call(d3.axisLeft(y).ticks(6).tickSize(-innerW).tickFormat(''))
+        .selectAll('line').attr('stroke','var(--grid)');
+      grid.selectAll('.domain').remove();
+
+      // Ejes
+      const axisBottom = d3.axisBottom(x).tickFormat(i => i+1);
+      const axisLeft   = d3.axisLeft(y).ticks(6);
+      xAxisG.call(axisBottom);
+      yAxisG.call(axisLeft);
+      xAxisG.selectAll('.domain, .tick line').attr('stroke','var(--grid)');
+      yAxisG.selectAll('.domain, .tick line').attr('stroke','var(--grid)');
+      xAxisG.selectAll('text').attr('fill','var(--muted)');
+      yAxisG.selectAll('text').attr('fill','var(--muted)');
+
+      // Datos
+      const colors = nonAdjacentPalette(vals.length);
+      updateLegend(colors);
+
+      // JOIN
+      const bars = plot.selectAll('rect').data(vals, (_,i)=>i);
+      // EXIT
+      bars.exit().transition().duration(250).attr('y', y(0)).attr('height', innerH - y(0)).style('opacity',0).remove();
+      // UPDATE
+      bars.transition().duration(350)
+        .attr('x', (_,i)=>x(i))
+        .attr('width', x.bandwidth())
+        .attr('y', d=>y(d))
+        .attr('height', d=>innerH - y(d))
+        .attr('fill', (_,i)=>colors[i]);
+      // ENTER
+      bars.enter().append('rect')
+        .attr('x', (_,i)=>x(i))
+        .attr('width', x.bandwidth())
+        .attr('y', y(0))
+        .attr('height', innerH - y(0))
+        .attr('rx', 6).attr('ry', 6)
+        .attr('fill', (_,i)=>colors[i])
+        .on('mousemove', (e,d)=>{
+          tip.style.opacity = 1;
+          tip.textContent = `Valor: ${d}`;
+          tip.style.left = (e.clientX) + 'px';
+          tip.style.top  = (e.clientY) + 'px';
+        })
+        .on('mouseleave', ()=>{
+          tip.style.opacity = 0;
+        })
+        .transition().duration(350)
+        .attr('y', d=>y(d))
+        .attr('height', d=>innerH - y(d));
+
+      // Stats
+      const min = d3.min(vals), max = d3.max(vals);
+      const sum = d3.sum(vals), avg = d3.mean(vals);
+      statsEl.innerHTML = `
+        <span class="chip">Mín: <strong>${min}</strong></span>
+        <span class="chip">Máx: <strong>${max}</strong></span>
+        <span class="chip">Prom: <strong>${Number(avg).toFixed(2)}</strong></span>
+        <span class="chip">Total: <strong>${sum}</strong></span>
+        <span class="chip">N: <strong>${vals.length}</strong></span>
+      `;
+
+      // Guarda orden original si cambiaremos orden luego
+      if (!originalOrder.length || originalOrder.length !== vals.length) {
+        originalOrder = vals.slice();
+      }
+    }
+
+    // --- Controles
+    const input = document.getElementById('src');
+    const btn   = document.getElementById('btn');
+    const btnExample = document.getElementById('btnExample');
+    const btnRandom  = document.getElementById('btnRandom');
+    const btnSort    = document.getElementById('btnSort');
+    const btnReset   = document.getElementById('btnReset');
+
+    function parseInput(raw){
+      return raw.split(',')
+        .map(s=>s.trim()).filter(Boolean)
+        .map(Number);
+    }
+
+    btn.addEventListener('click', ()=>{
+      const vals = parseInput(input.value);
+      render(vals);
+    });
+    input.addEventListener('keydown', (e)=>{
+      if (e.key === 'Enter'){
+        const vals = parseInput(input.value);
+        render(vals);
+      }
+    });
+
+    btnExample.addEventListener('click', ()=>{
+      input.value = '5, 10, 3, 8, 12, 7, 9, 4, 11';
+      render(parseInput(input.value));
+    });
+
+    btnRandom.addEventListener('click', ()=>{
+      const n = Math.floor(Math.random()*8)+5; // 5..12
+      const vals = Array.from({length:n}, ()=>Math.floor(Math.random()*20)+1);
+      input.value = vals.join(', ');
+      render(vals);
+    });
+
+    btnSort.addEventListener('click', ()=>{
+      const vals = parseInput(input.value);
+      if (!vals.length) return;
+      if (!lastSorted){
+        input.value = vals.slice().sort((a,b)=>a-b).join(', ');
+      } else {
+        input.value = originalOrder.join(', ');
+      }
+      lastSorted = !lastSorted;
+      render(parseInput(input.value));
+    });
+
+    btnReset.addEventListener('click', ()=>{
+      svg.transition().duration(200).call(zoom.transform, d3.zoomIdentity);
+    });
+
+    // Primer render: ejemplo
+    btnExample.click();
+  </script>
+</body>
+</html>

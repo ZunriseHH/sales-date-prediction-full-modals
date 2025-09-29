@@ -1,0 +1,65 @@
+<!-- Toolbar -->
+<mat-toolbar color="primary" class="app-toolbar">
+  <span>Sales Date Prediction</span>
+</mat-toolbar>
+
+<main class="container">
+  <!-- Card de búsqueda -->
+  <mat-card class="search-card">
+    <div class="search-row">
+      <mat-form-field appearance="outline" class="search-input">
+        <mat-label>Search by Customer Name</mat-label>
+        <input matInput [formControl]="search" (keyup.enter)="onSearch()" placeholder="e.g. Alfreds">
+      </mat-form-field>
+
+      <button mat-raised-button color="primary" (click)="onSearch()">Search</button>
+    </div>
+  </mat-card>
+
+  <!-- Card de resultados -->
+  <mat-card class="table-card">
+    <div class="table-wrap" *ngIf="!loading && rows?.length; else emptyOrLoading">
+      <table mat-table [dataSource]="rows" [trackBy]="trackRow" class="mat-elevation-z2">
+
+        <ng-container matColumnDef="customerName">
+          <th mat-header-cell *matHeaderCellDef>Customer Name</th>
+          <td mat-cell *matCellDef="let r">{{ r.customerName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="lastOrderDate">
+          <th mat-header-cell *matHeaderCellDef>Last Order Date</th>
+          <td mat-cell *matCellDef="let r">{{ r.lastOrderDate | date:'yyyy-MM-dd' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="nextPredictedOrder">
+          <th mat-header-cell *matHeaderCellDef>Next Predicted Order</th>
+          <td mat-cell *matCellDef="let r">{{ r.nextPredictedOrder | date:'yyyy-MM-dd' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="right">Actions</th>
+          <td mat-cell *matCellDef="let r" class="right">
+            <button mat-stroked-button color="primary" (click)="viewOrders(r)">VIEW ORDERS</button>
+            <button mat-stroked-button color="accent"  (click)="newOrder(r)">NEW ORDER</button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row        *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+
+      <mat-paginator
+        [length]="total"
+        [pageIndex]="pageIndex"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="pageSizeOptions"
+        (page)="onPage($event)">
+      </mat-paginator>
+    </div>
+
+    <ng-template #emptyOrLoading>
+      <div class="state" *ngIf="loading">Loading...</div>
+      <div class="state" *ngIf="!loading">No results</div>
+    </ng-template>
+  </mat-card>
+</main>

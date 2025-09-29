@@ -206,3 +206,7 @@ Proxy
 
 Warning ARIA (aria-hidden/focus)
 → En modales usa cdkFocusInitial + autoFocus: true, restoreFocus: true.
+
+
+
+Martin Rivera
